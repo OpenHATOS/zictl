@@ -1,13 +1,34 @@
 ---
 name: zictl
-description: Use the Rust zictl CLI or its MCP tools to inspect and manage ZITADEL organizations, users, login policy, projects, roles, applications and access grants. Covers connection setup, previews, credentials and verification.
+description: Use the Rust zictl CLI or its MCP tools to inspect and manage ZITADEL organizations, users, login policy, projects, roles, applications and access grants. Covers Cargo installation, MCP configuration, connection setup, previews, credentials and verification.
 ---
 
 # zictl
 
-Run `zictl --help`, then `zictl <group> <action> --help` for exact flags. Use `zictl skill zitadel` for tenant design and rollout guidance. If the executable is missing, build the local zictl crate with `cargo build --locked` and run `target/debug/zictl`.
+Run `zictl --help`, then `zictl <group> <action> --help` for exact flags. Use `zictl skill zitadel` for tenant design and rollout guidance.
 
-## Connect
+## Install the CLI and MCP server with Cargo
+
+Both run from one `zictl` binary. Installing this skill only adds instructions. Check `zictl --version` and `zictl mcp --help` first. If installation is needed, use Rust 1.95 or newer and choose one source.
+
+- For browser login, named profiles and MCP admin mode, run `cargo install --git https://github.com/OpenHATOS/zictl.git --locked zictl`. From a checkout, use `cargo install --path . --locked` at the crate root.
+- For the crates.io release, run `cargo install zictl --locked`. Version 0.1.0 supports token authentication and MCP. It lacks the profile, browser login and `--admin` options.
+
+Ensure Cargo's binary directory (usually `~/.cargo/bin`) is on PATH for the shell and MCP host. Verify with `zictl --version` and `zictl mcp --help`. If the host has a different PATH, use the absolute binary path.
+
+For a token-based connection with either build, set `ZITADEL_ISSUER`, `ZITADEL_ORG_ID` and `ZITADEL_TOKEN_FILE` in the MCP host environment. Use an owner-only token file. For a signed-in Git build, the default profile also works. Configure the host to launch `zictl mcp` over stdio. For clients that use `.mcp.json`, merge this entry into the existing configuration.
+
+```json
+{
+  "mcpServers": {
+    "zictl": { "type": "stdio", "command": "zictl", "args": ["mcp"] }
+  }
+}
+```
+
+Reconnect the host and call `org_show` to confirm the intended organization. Keep credentials out of the JSON. The server starts read-only by default.
+
+## Connect with a browser profile (Git build)
 
 Check `zictl config show` and `zictl issuer show --json` for the selected HTTPS origin and confirm the organization. Use --profile or ZICTL_PROFILE to select a named profile from $XDG_CONFIG_HOME/zictl/config.toml (default ~/.config/zictl/config.toml). Check `zictl auth status` for browser session metadata.
 

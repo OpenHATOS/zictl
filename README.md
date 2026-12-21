@@ -2,10 +2,32 @@
 
 Rust command-line client and MCP server for ZITADEL. The two interfaces use the same operation registry. Built against the API contracts for ZITADEL v4.22.1, including v2 Organizations and the Management v1 API. Some v1 methods are deprecated upstream. Recheck the [management definitions](https://github.com/zitadel/zitadel/blob/v4.22.1/proto/zitadel/management.proto) before upgrading the instance.
 
+## Install the agent skills
+
+The [skills.sh CLI](https://skills.sh/docs/cli) can install either skill independently. Run these commands in the project where you want to use them. The first lists the available skills and the second installs both for Codex.
+
+```sh
+npx skills add OpenHATOS/zictl --list
+npx skills add OpenHATOS/zictl --skill zictl zitadel -a codex
+```
+
+Choose just `--skill zictl` for CLI and MCP operations or `--skill zitadel` for identity design and troubleshooting. Omit `-a codex` to choose another agent. Add `-g` for a user-wide installation. Both skills include Cargo setup instructions.
+
+## Install the CLI and MCP server
+
+Use Rust 1.95 or newer. The CLI and stdio or HTTP MCP server share one executable. Install the GitHub build for browser login, profiles and MCP admin mode.
+
+```sh
+cargo install --git https://github.com/OpenHATOS/zictl.git --locked zictl
+zictl --version
+zictl mcp --help
+```
+
+Alternatively, run `cargo install --path . --locked` from this checkout or `cargo install zictl --locked` for the crates.io release. Version 0.1.0 supports token-based CLI and MCP access. The browser profile example below requires the GitHub build.
+
 ## First run
 
 ```sh
-cargo install --path . --locked
 zictl --profile example config init --issuer https://id.example.org --client-id 123 --org-id 456 --trusted-audience 789 --trusted-audience 101
 zictl config validate
 zictl auth login https://id.example.org
@@ -108,7 +130,7 @@ python3 tests/mcp.py target/debug/zictl
 cargo audit
 ```
 
-The tests use local mocks, dummy tokens and isolated client processes. Install skills by copying skills/zictl and skills/zitadel into the Codex skills directory. The executable embeds the same Markdown at build time. Rebuild and refresh installed copies when updating either skill.
+The tests use local mocks, dummy tokens and isolated client processes. The executable embeds the same Markdown at build time. Rebuild and refresh installed copies when updating either skill.
 
 ## License
 
