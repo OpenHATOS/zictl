@@ -117,3 +117,27 @@ Dual licensed under MIT or Apache-2.0 at your option.
 ### Dependency audit
 
 The 0.2.0 lockfile includes two transitive dependencies through openidconnect flagged by cargo audit. [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html) concerns RSA private-key operations. Browser login uses public keys to verify signatures. [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html) reports chrono as unmaintained. Recheck both when updating openidconnect.
+
+### Security scans
+
+[![Security](https://github.com/OpenHATOS/zictl/actions/workflows/security.yml/badge.svg)](https://github.com/OpenHATOS/zictl/actions/workflows/security.yml)
+
+Run `just scan` at the repository root. The Security workflow runs the same command on pushes, pull requests, manual dispatch and Mondays at 06:23 UTC. All four checks run even if one fails. Run individual checks to investigate a failure.
+
+| Command | Coverage and failure policy |
+|---|---|
+| `just trufflehog` | Git history. Fails on suspected secrets or scan errors. Provider verification is disabled. Output is limited to detector and location metadata. |
+| `just gitleaks` | Git history and working files, including uncommitted changes. Fails on findings with redacted output. Excludes Cargo build products and Git metadata. |
+| `just trivy` | Filesystem dependency and configuration checks. Fails on high or critical findings. |
+| `just audit` | Cargo.lock against RustSec. Reports the two existing findings above and fails on new advisories or warnings. The baseline in scripts/audit.sh matches exact advisory, crate and version tuples. Remove entries as dependencies are fixed. |
+| `just audit-strict` | Fails on all RustSec vulnerabilities and warnings, including both existing findings. |
+
+Use a full Git checkout. Install Bash, Git, jq, Cargo, just, TruffleHog, Gitleaks, Trivy and cargo-audit on PATH. Database updates need network access. On Linux x86-64, the following installs the same five checksum-pinned tools used in CI into the ignored target directory. The installer also requires curl, tar and sha256sum.
+
+```sh
+scripts/install-scanners.sh target/scanners
+export PATH="$PWD/target/scanners:$PATH"
+just scan
+```
+
+When updating the pinned tools, verify the version and SHA-256 of each release archive before changing scripts/install-scanners.sh. If a real credential appears in history, revoke or rotate it immediately and keep its value out of issue reports.

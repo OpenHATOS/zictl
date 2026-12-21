@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Skip local Git metadata and Cargo build products"
+paths = ['''^(?:\./)?(?:target|\.git)/''']
