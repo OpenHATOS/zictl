@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Authorize zictl</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:5vh 18px;background:#f3f6f9;color:#182b38;font:16px/1.55 system-ui,sans-serif}main{margin:auto;max-width:490px;border-radius:18px;background:white;border:1px solid #d7e1e8;padding:clamp(20px,5vw,36px);box-shadow:0 10px 36px #1232}header{font:700 15px monospace;color:#06655f}h1{font-size:27px;line-height:1.2;margin:26px 0 12px}code{overflow-wrap:anywhere}ul{padding-left:21px}li{margin:10px 0}small{display:block;color:#465865;margin:24px 0}footer{display:flex;gap:12px;flex-wrap:wrap}button{border:0;border-radius:8px;background:#07645d;color:white;padding:12px 16px;font:600 15px system-ui;cursor:pointer}button[value=cancel]{background:#eaf0f4;color:#273b49}
+</style>
+<main>
+<header>&gt;_ zictl &nbsp; / &nbsp; Local sign-in</header>
+<h1>Connect this computer?</h1>
+<p>Continue to <strong>ISSUER</strong> to sign in for the <code>PROFILE</code> profile.</p>
+<ul>
+<li>Read your identity and profile.</li>
+<li>Call ZITADEL management APIs with your existing permissions, including any administrator access.</li>
+<li>Store tokens on this computer and renew access when you’re offline.</li>
+</ul>
+<small>Continue only if you started this login in your terminal. A successful login replaces the saved session for this profile.</small>
+<form method="post"><footer><button name="choice" value="allow">Continue to ZITADEL</button><button name="choice" value="cancel">Cancel</button></footer></form>
+</main></html>

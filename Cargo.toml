@@ -1,0 +1,38 @@
+[package]
+name = "zictl"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Manage ZITADEL organizations, users, projects, roles and OIDC apps from the terminal or MCP"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/OpenHATOS/zictl"
+publish = ["crates-io"]
+readme = "README.md"
+keywords = ["zitadel", "oidc", "iam", "mcp", "cli"]
+categories = ["command-line-utilities", "authentication"]
+include = ["Cargo.toml", "Cargo.lock", "README.md", "LICENSE-*", "src/*.rs", "src/approve.html", "tests/cli.rs", "tests/mcp.py", "skills/*/SKILL.md", "skills/*/agents/openai.yaml"]
+
+[dependencies]
+openidconnect = {version="4.1", default-features=false}
+serde = {version="1",features=["derive"]}
+toml = "1.1"
+toml_edit = "0.25"
+tempfile = "3.27"
+webbrowser = "1.2"
+anyhow = "1"
+axum = "0.8"
+clap = {version="4.6", features=["env","string"]}
+reqwest = {version="0.13",default-features=false,features=["json","rustls","form"]}
+rmcp = {version="3.15",default-features=false,features=["server","transport-io","transport-streamable-http-server"]}
+serde_json = "1"
+subtle = "2"
+tokio = {version="1",features=["macros","rt-multi-thread","signal","time","io-util","net"]}
+
+[dev-dependencies]
+wiremock = "0.6"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+strip = true

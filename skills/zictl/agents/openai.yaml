@@ -1,0 +1,4 @@
+interface:
+  display_name: "zictl"
+  short_description: "Operate ZITADEL through Rust CLI and MCP tools"
+  default_prompt: "Use $zictl to inspect my selected organization and summarize its projects."

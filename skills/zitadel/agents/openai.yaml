@@ -1,0 +1,4 @@
+interface:
+  display_name: "ZITADEL"
+  short_description: "Plan multi-tenant SSO and diagnose ZITADEL"
+  default_prompt: "Use $zitadel to review the tenant and OIDC design for this application."
