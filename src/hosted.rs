@@ -59,6 +59,17 @@ pub fn www_authenticate(public_url: &str) -> String {
     format!("Bearer resource_metadata=\"{public_url}{PROTECTED_RESOURCE_PATH}\"")
 }
 
+/// Extracts the token from an `Authorization` value. RFC 9110 makes the scheme
+/// case-insensitive, and RFC 6750 allows one or more spaces before the token.
+pub fn bearer_token(value: &str) -> Option<&str> {
+    let (scheme, rest) = value.split_once(' ')?;
+    if !scheme.eq_ignore_ascii_case("bearer") {
+        return None;
+    }
+    let token = rest.trim_start_matches(' ');
+    (!token.is_empty()).then_some(token)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,6 +171,18 @@ mod tests {
         let cache = TokenCache::new(Duration::from_secs(60));
         assert_eq!(cache.subject(&api, "token-a").await.unwrap(), "user-a");
         assert_eq!(cache.subject(&api, "token-b").await.unwrap(), "user-b");
+    }
+
+    #[test]
+    fn bearer_scheme_is_case_insensitive_and_space_tolerant() {
+        assert_eq!(bearer_token("Bearer token-a"), Some("token-a"));
+        assert_eq!(bearer_token("bearer token-a"), Some("token-a"));
+        assert_eq!(bearer_token("BEARER token-a"), Some("token-a"));
+        assert_eq!(bearer_token("Bearer  token-a"), Some("token-a"));
+        assert_eq!(bearer_token("Bearer "), None);
+        assert_eq!(bearer_token("Bearer"), None);
+        assert_eq!(bearer_token("Basic dXNlcjpwYXNz"), None);
+        assert_eq!(bearer_token("Bearertoken-a"), None);
     }
 
     #[test]

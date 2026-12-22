@@ -145,7 +145,7 @@ Expected: `zictl 0.2.0`.
 ### Task 3: Kubernetes manifests
 
 **Files:**
-- Create: `deploy/k8s/zictl-mcp.yaml` (one file, multiple documents: Namespace, PersistentVolumeClaim, ConfigMap, Deployment, Service, CiliumNetworkPolicy; plus ReferenceGrant, TLSRoute and HTTPRoute resources in `hatchtech-edge` in a second file `deploy/k8s/edge-routes.yaml`)
+- Create: `deploy/k8s/zictl-mcp.yaml` (one file, multiple documents: Namespace, PersistentVolumeClaim, ConfigMap, Deployment, Service, CiliumNetworkPolicy; plus ReferenceGrant, TLSRoute and HTTPRoute resources in `hatchtech-edge` in a second file `deploy/k8s/edge-route.yaml`)
 
 **Interfaces:**
 - Consumes: image from Task 2 (use the digest from the push in Task 4), the Task 5 OAuth client ID as the value of `--oauth-client-id`.
@@ -167,11 +167,11 @@ Service `zictl-mcp`, selector `app: zictl-mcp`, ports `http:80→8080` and `http
 
 - [ ] **Step 4: Write the edge routes**
 
-In `deploy/k8s/edge-routes.yaml`: a ReferenceGrant in `zictl-mcp` allowing TLSRoute and HTTPRoute from `hatchtech-edge` to Service `zictl-mcp`. A TLSRoute in `hatchtech-edge` with `hostnames: [zictl-mcp.hatchtech.dev]`, parent `hatchtech-shared` section `tls`, backend `zictl-mcp` port 443. An HTTPRoute in `hatchtech-edge` with the same host, parent section `http`, backend port 80. Shape copied from `routes.yaml` in the parent directory.
+In `deploy/k8s/edge-route.yaml`: a ReferenceGrant in `zictl-mcp` allowing TLSRoute and HTTPRoute from `hatchtech-edge` to Service `zictl-mcp`. A TLSRoute in `hatchtech-edge` with `hostnames: [zictl-mcp.hatchtech.dev]`, parent `hatchtech-shared` section `tls`, backend `zictl-mcp` port 443. An HTTPRoute in `hatchtech-edge` with the same host, parent section `http`, backend port 80. Shape copied from `routes.yaml` in the parent directory.
 
 - [ ] **Step 5: Validate the manifests**
 
-Run: `kubectl --context do-atl1-k8s-1-37-0-do-2-atl1-1793724241236 apply --dry-run=server -f deploy/k8s/zictl-mcp.yaml -f deploy/k8s/edge-routes.yaml`
+Run: `kubectl --context do-atl1-k8s-1-37-0-do-2-atl1-1793724241236 apply --dry-run=server -f deploy/k8s/zictl-mcp.yaml -f deploy/k8s/edge-route.yaml`
 Expected: every object reports `created (server dry run)` or `configured (server dry run)`. Anything else stops the task.
 
 ---
@@ -194,7 +194,7 @@ Expected: rollout completes, `kubectl -n zictl-mcp logs deploy/zictl-mcp -c zict
 
 - [ ] **Step 3: Apply the edge routes**
 
-Run: `kubectl apply -f deploy/k8s/edge-routes.yaml`. Then `kubectl -n hatchtech-edge get tlsroute,httproute` and check `Accepted` and `ResolvedRefs` are True.
+Run: `kubectl apply -f deploy/k8s/edge-route.yaml`. Then `kubectl -n hatchtech-edge get tlsroute,httproute` and check `Accepted` and `ResolvedRefs` are True.
 
 - [ ] **Step 4: Test with a DNS override before adding DNS**
 

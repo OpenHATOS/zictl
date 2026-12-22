@@ -113,7 +113,7 @@ impl ServerHandler for Server {
                 .headers
                 .get(header::AUTHORIZATION)
                 .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
+                .and_then(crate::hosted::bearer_token)
                 .ok_or_else(|| ErrorData::invalid_request("Missing bearer token", None))?;
             self.api
                 .for_request_token(token)
@@ -236,8 +236,7 @@ pub fn user_token_router(api: Api, public_url: String) -> Router {
                     .headers()
                     .get(header::AUTHORIZATION)
                     .and_then(|v| v.to_str().ok())
-                    .and_then(|v| v.strip_prefix("Bearer "))
-                    .filter(|t| !t.is_empty())
+                    .and_then(crate::hosted::bearer_token)
                     .map(str::to_owned);
                 let Some(token) = token else {
                     return Err(unauthorized(&www));
