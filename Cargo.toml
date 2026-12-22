@@ -25,6 +25,7 @@ clap = {version="4.6.10", features=["env","string"]}
 reqwest = {version="0.13.5",default-features=false,features=["json","rustls","form"]}
 rmcp = {version="3.16.0",default-features=false,features=["server","transport-io","transport-streamable-http-server"]}
 serde_json = "1.0.157"
+sha2 = "0.10.9"
 subtle = "2.6.1"
 tokio = {version="1.55.0",features=["macros","rt-multi-thread","signal","time","io-util","net"]}
 

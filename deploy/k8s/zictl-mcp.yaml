@@ -1,0 +1,138 @@
+# Hosted read-only zictl MCP endpoint. Plain HTTP on 8080 behind the shared Traefik, which terminates TLS
+# with the cert-manager certificate zictl-mcp-hatchtech-dev-tls. No static token: each request carries the caller's ZITADEL token.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zictl-mcp
+  namespace: zictl-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zictl-mcp
+  template:
+    metadata:
+      labels:
+        app: zictl-mcp
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        doks.digitalocean.com/node-pool: pool-s5-4gb
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: zictl
+          image: ghcr.io/openhatos/zictl-mcp:0.2.1
+          args:
+            - mcp
+            - --http
+            - "8080"
+            - --user-tokens
+            - --bind
+            - 0.0.0.0
+            - --public-url
+            - https://zictl-mcp.hatchtech.dev
+          env:
+            - name: ZITADEL_ISSUER
+              value: https://id.hatchtech.dev
+            - name: ZITADEL_ORG_ID
+              value: "404961330831884576"
+            - name: XDG_CONFIG_HOME
+              value: /tmp/config
+            - name: XDG_STATE_HOME
+              value: /tmp/state
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zictl-mcp
+  namespace: zictl-mcp
+spec:
+  selector:
+    app: zictl-mcp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Only the shared Traefik may reach the pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: zictl-mcp-from-traefik
+  namespace: zictl-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app: zictl-mcp
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik-shared
+          podSelector:
+            matchLabels:
+              app: traefik-shared
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zictl-mcp
+  namespace: zictl-mcp
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: hatchtech-shared
+  tls:
+    - hosts: [zictl-mcp.hatchtech.dev]
+      secretName: zictl-mcp-hatchtech-dev-tls
+  rules:
+    - host: zictl-mcp.hatchtech.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: zictl-mcp
+                port:
+                  number: 80

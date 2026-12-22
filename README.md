@@ -119,6 +119,25 @@ For Streamable HTTP, inject a separate random ZICTL_MCP_TOKEN of at least 32 cha
 
 Both transports default to read-only. Tools use group_action names and snake_case argument keys. An operator can enable individual mutations at startup with repeated flags such as `zictl mcp --allow-write project_create --allow-write role_create`. A client with access to that process can invoke enabled operations immediately. There is no extra interactive confirmation. Use `zictl mcp --admin` to enable every supported operation, including future additions. This requires a management organization. ZITADEL still enforces the signed-in account's roles. Only connect trusted clients. In admin mode, app_create_web accepts a secret_out label of 1–200 ASCII letters, digits, underscores or hyphens. The secret goes into a new owner-only file at `$XDG_STATE_HOME/zictl/app-secrets/<label>.secret` (default `~/.local/state/zictl/app-secrets/`). The CLI continues to take a path. Keep each process scoped to one management organization and isolate credentials between tenants. The server does not accept arbitrary URLs or shell commands as tools.
 
+## Hosted read-only endpoint
+
+`zictl mcp --http PORT --user-tokens --public-url https://HOST` serves the Read operations over Streamable HTTP at `https://HOST/mcp`. There is no shared secret. Each request carries its caller's ZITADEL access token. The server checks that token with the issuer's userinfo endpoint, caches a success for 60 seconds, and makes the Management API call with that same token. ZITADEL enforces roles on every call. This mode refuses `--admin`, `--allow-write`, `--token-file` and `ZITADEL_TOKEN`. It serves `/healthz` and `/.well-known/oauth-protected-resource` without authentication, and it refuses browser `Origin` headers. Requests must carry the public host name in `Host`, because Streamable HTTP checks the host allowlist.
+
+Deployment manifests are in `deploy/k8s`. The pod runs plain HTTP on port 8080 behind the shared Traefik, which terminates TLS with the cert-manager certificate. The `--bind` address defaults to `127.0.0.1`, and the container sets `0.0.0.0`. Build the image from this checkout with `docker build -t IMAGE .`.
+
+Test locally with `curl --resolve HOST:PORT:127.0.0.1 http://HOST:PORT/healthz`, where HOST is the value passed to `--public-url`.
+
+## Claude Code plugin
+
+This repository is also a Claude Code plugin marketplace. The plugin bundles the `zictl` and `zitadel` skills and starts `zictl mcp --profile hatchtech` over stdio. It stays read-only, and it needs the `zictl` binary on PATH and a `hatchtech` profile from `zictl config init`. Install it in Claude Code with:
+
+```
+/plugin marketplace add OpenHATOS/zictl
+/plugin install zictl --marketplace OpenHATOS/zictl
+```
+
+Writes stay a local, explicit choice. Add `--admin` or `--allow-write` to your own configuration only when you need them.
+
 ## Development
 
 ```sh

@@ -1,0 +1,14 @@
+{
+  "name": "zictl",
+  "owner": {
+    "name": "Kerry Hatcher"
+  },
+  "plugins": [
+    {
+      "name": "zictl",
+      "source": "./",
+      "description": "zictl skills and a read-only stdio MCP server for ZITADEL. Requires the zictl binary on PATH."
+    }
+  ],
+  "description": "Skills and a read-only ZITADEL management server (zictl) for Claude Code."
+}

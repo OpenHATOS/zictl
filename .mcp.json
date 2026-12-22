@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "zictl": {
+      "type": "stdio",
+      "command": "zictl",
+      "args": ["mcp", "--profile", "hatchtech"]
+    }
+  }
+}

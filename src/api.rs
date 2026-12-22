@@ -9,6 +9,16 @@ use std::{
     time::Duration,
 };
 
+fn bearer(token: &str) -> Result<HeaderValue> {
+    ensure!(
+        !token.is_empty() && token.len() <= 16384 && token.bytes().all(|c| c.is_ascii_graphic()),
+        "Invalid access token"
+    );
+    let mut value = HeaderValue::from_str(&format!("Bearer {token}"))?;
+    value.set_sensitive(true);
+    Ok(value)
+}
+
 #[derive(Clone)]
 pub struct Api {
     client: Client,
@@ -218,17 +228,7 @@ impl Api {
         if let Some(id) = &org {
             validate_id(id)?;
         }
-        let token = token
-            .map(|t| -> Result<_> {
-                ensure!(
-                    !t.is_empty() && t.len() <= 16384 && t.bytes().all(|c| c.is_ascii_graphic()),
-                    "Invalid access token"
-                );
-                let mut value = HeaderValue::from_str(&format!("Bearer {t}"))?;
-                value.set_sensitive(true);
-                Ok(value)
-            })
-            .transpose()?;
+        let token = token.map(|t| bearer(&t)).transpose()?;
         let client = Client::builder()
             .timeout(Duration::from_secs(25))
             .redirect(reqwest::redirect::Policy::none())
@@ -241,6 +241,36 @@ impl Api {
             token,
             browser: None,
         })
+    }
+
+    /// Clone this client with another caller's token. Browser sessions are dropped.
+    pub fn for_request_token(&self, token: &str) -> Result<Api> {
+        let mut next = self.clone();
+        next.token = Some(bearer(token)?);
+        next.browser = None;
+        Ok(next)
+    }
+
+    /// Verify an access token with ZITADEL's userinfo endpoint and return its subject.
+    pub async fn userinfo_subject(&self, token: &str) -> Result<String> {
+        let response = self
+            .client
+            .get(format!("{}/oidc/v1/userinfo", self.issuer))
+            .header("accept", "application/json")
+            .header("authorization", bearer(token)?)
+            .send()
+            .await
+            .context("Could not verify the access token with ZITADEL")?;
+        ensure!(
+            response.status().is_success(),
+            "Access token rejected by ZITADEL"
+        );
+        let body: Value = response.json().await.context("Invalid userinfo response")?;
+        body["sub"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .context("Userinfo response has no subject")
     }
 
     pub async fn execute(&self, op: Operation, args: &Inputs, dry: bool) -> Result<Value> {
