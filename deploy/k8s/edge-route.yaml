@@ -1,0 +1,17 @@
+# Passthrough from the hatchtech-shared gateway to the shared Traefik for the zictl MCP hostname.
+# Traefik terminates TLS. The ReferenceGrant allow-edge-routes-to-traefik in traefik-shared covers this route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: zictl-mcp
+  namespace: hatchtech-edge
+spec:
+  parentRefs:
+    - name: hatchtech-shared
+      sectionName: tls
+  hostnames: [zictl-mcp.hatchtech.dev]
+  rules:
+    - backendRefs:
+        - name: traefik-shared
+          namespace: traefik-shared
+          port: 443

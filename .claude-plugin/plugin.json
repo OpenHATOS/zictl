@@ -1,0 +1,23 @@
+{
+  "name": "zictl",
+  "version": "0.2.0",
+  "description": "Manage ZITADEL organizations, users, projects, roles and OIDC apps with the zictl CLI and read-only MCP tools",
+  "author": {
+    "name": "Kerry Hatcher"
+  },
+  "homepage": "https://github.com/OpenHATOS/zictl",
+  "repository": "https://github.com/OpenHATOS/zictl",
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "zitadel",
+    "oidc",
+    "iam",
+    "mcp",
+    "cli"
+  ],
+  "network": {
+    "hosts": [
+      "id.hatchtech.dev"
+    ]
+  }
+}

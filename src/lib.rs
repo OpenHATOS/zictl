@@ -2,6 +2,7 @@ mod api;
 mod auth;
 mod catalog;
 mod config;
+mod hosted;
 mod mcp;
 
 use anyhow::{Context, Result, ensure};
@@ -52,7 +53,10 @@ fn cli() -> Command {
         .subcommand(Command::new("mcp").about("Serve tools on stdio, or loopback Streamable HTTP")
             .arg(Arg::new("http").long("http").value_name("PORT").value_parser(clap::value_parser!(u16)).help("Serve http://127.0.0.1:PORT/mcp (requires ZICTL_MCP_TOKEN)"))
             .arg(flag("admin", "Enable all supported management operations with the signed-in user's permissions").conflicts_with("allow-write"))
-            .arg(Arg::new("allow-write").long("allow-write").action(ArgAction::Append).value_name("TOOL").help("Enable a specific write tool by name. Repeat to enable more")));
+            .arg(Arg::new("allow-write").long("allow-write").action(ArgAction::Append).value_name("TOOL").help("Enable a specific write tool by name. Repeat to enable more"))
+            .arg(flag("user-tokens", "Hosted read-only HTTP mode. Each request carries its own ZITADEL bearer token. Requires --http and --public-url").conflicts_with_all(["admin", "allow-write"]))
+            .arg(Arg::new("public-url").long("public-url").value_name("URL").help("Public HTTPS origin served to clients, for example https://zictl-mcp.example.org. Required with --user-tokens"))
+            .arg(Arg::new("bind").long("bind").value_name("IP").default_value("127.0.0.1").value_parser(clap::value_parser!(std::net::IpAddr)).help("Listen address for --user-tokens. Use 0.0.0.0 only inside a proxied container")));
     let mut groups = std::collections::BTreeMap::new();
     for op in OPS {
         let mut cmd = Command::new(op.action).about(op.description);
@@ -220,6 +224,20 @@ pub async fn run() -> Result<()> {
             !apply && !dry && !args.get_flag("json"),
             "MCP accepts --admin or --allow-write TOOL instead of CLI execution flags"
         );
+        if sub.get_flag("user-tokens") {
+            let port = sub
+                .get_one::<u16>("http")
+                .copied()
+                .context("--user-tokens requires --http PORT")?;
+            let public = sub
+                .get_one::<String>("public-url")
+                .cloned()
+                .context("--user-tokens requires --public-url")?;
+            let bind = *sub
+                .get_one::<std::net::IpAddr>("bind")
+                .context("Missing bind address")?;
+            return mcp::serve_user_tokens(api, public, bind, port).await;
+        }
         let allow = sub
             .get_many::<String>("allow-write")
             .into_iter()
